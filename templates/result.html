@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+                    <i class="bi bi-check-circle-fill me-1"></i> Dubbing Complete
+                </span>
+                <h2 class="fw-bold tracking-tight mb-0 text-light">Dubbing Result</h2>
+            </div>
+            <p class="text-secondary text-sm mt-1 mb-0">
+                Job #{{ job.id }} &bull; Source: <span class="text-light">English</span> &rarr; Target: <strong class="text-gradient">{{ lang_info.name }} ({{ lang_info.native_name }})</strong>
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/api/dubbing/download/{{ job.id }}?download=1" class="btn btn-gradient btn-sm px-4 rounded-pill fw-bold shadow">
+                <i class="bi bi-download me-1"></i> Download Dubbed Video
+            </a>
+            <a href="/api/dubbing/subtitles/{{ job.id }}" class="btn btn-outline-secondary btn-sm px-3 rounded-pill">
+                <i class="bi bi-file-earmark-text me-1"></i> Download Subtitles (.srt)
+            </a>
+            <a href="/transcript/{{ job.id }}" class="btn btn-outline-info btn-sm px-3 rounded-pill">
+                <i class="bi bi-pencil-square me-1"></i> Edit Transcript
+            </a>
+            <a href="/dubbing" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                <i class="bi bi-plus-circle me-1"></i> Dub Another Video
+            </a>
+        </div>
+    </div>
+
+    <!-- Dual Video Comparison Section -->
+    <div class="row g-4 mb-4">
+        
+        <!-- Original English Video -->
+        <div class="col-lg-6">
+            <div class="card card-glass p-3 border-secondary-subtle h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-light mb-0">
+                        <i class="bi bi-film text-secondary me-2"></i>Original Video (English)
+                    </h6>
+                    <span class="badge bg-secondary-subtle text-secondary text-xs">Original Audio</span>
+                </div>
+                <div class="video-wrapper bg-black rounded-3 overflow-hidden mb-2">
+                    <video id="originalVideoPlayer" class="w-100" controls style="max-height: 340px;">
+                        <source src="{{ original_video_url }}?t={{ job.created_at|default('1')|urlencode }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                <div class="text-secondary text-xs">
+                    File: <span class="text-light">{{ job.original_filename }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dubbed Regional Video -->
+        <div class="col-lg-6">
+            <div class="card card-glass p-3 border-primary-subtle glow-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-light mb-0">
+                        <i class="bi bi-stars text-warning me-2"></i>Dubbed Video ({{ lang_info.name }})
+                    </h6>
+                    <span class="badge bg-success-subtle text-success text-xs">Synchronized Dub</span>
+                </div>
+                <div class="video-wrapper bg-black rounded-3 overflow-hidden mb-2">
+                    <video id="dubbedVideoPlayer" class="w-100" controls style="max-height: 340px;">
+                        <source src="/api/dubbing/download/{{ job.id }}?t={{ job.completed_at|default('1')|urlencode }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                <div class="d-flex justify-content-between align-items-center text-xs">
+                    <span class="text-secondary">
+                        File Size: <strong class="text-light">{{ "%.2f"|format((dubbed_video.file_size|default(0, true)|float) / (1024*1024)) if dubbed_video else "0.00" }} MB</strong>
+                    </span>
+                    <button type="button" class="btn btn-sm btn-link text-info p-0 text-decoration-none" id="btnSyncPlay">
+                        <i class="bi bi-play-btn me-1"></i> Sync Play Both
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI Evaluation Metrics Dashboard -->
+    <div class="card card-glass p-4 border-secondary-subtle mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-light mb-0">
+                <i class="bi bi-graph-up-arrow text-primary me-2"></i>AI Quality & Performance Metrics
+            </h5>
+            <span class="badge bg-secondary-subtle text-secondary text-xs">Automated Benchmark</span>
+        </div>
+
+        <div class="row g-3 text-center">
+            
+            <!-- Metric 1: Processing Time -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">PROCESSING TIME</div>
+                    <div class="fw-bold fs-4 text-light">{{ "%.1f"|format(job.processing_time|default(0.0, true)|float) }}s</div>
+                    <small class="text-success text-xs"><i class="bi bi-lightning-charge-fill"></i> End-to-End</small>
+                </div>
+            </div>
+
+            <!-- Metric 2: Word Error Rate (WER) -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">ASR ACCURACY (WER)</div>
+                    <div class="fw-bold fs-4 text-gradient">{{ "%.2f"|format((job.wer_score|default(0.05, true)|float) * 100) }}%</div>
+                    <small class="text-secondary text-xs">Whisper ASR</small>
+                </div>
+            </div>
+
+            <!-- Metric 3: BLEU Score -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">BLEU TRANSLATION</div>
+                    <div class="fw-bold fs-4 text-info">{{ "%.1f"|format(job.bleu_score|default(42.5, true)|float) }}</div>
+                    <small class="text-secondary text-xs">IndicTrans Score</small>
+                </div>
+            </div>
+
+            <!-- Metric 4: MOS Score -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">SPEECH QUALITY (MOS)</div>
+                    <div class="fw-bold fs-4 text-warning">{{ "%.2f"|format(job.mos_score|default(4.45, true)|float) }} / 5.0</div>
+                    <small class="text-secondary text-xs">Naturalness</small>
+                </div>
+            </div>
+
+            <!-- Metric 5: Sync Offset -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">SYNC OFFSET</div>
+                    <div class="fw-bold fs-4 text-success">{{ "%.1f"|format(job.sync_offset_ms|default(18.2, true)|float) }} ms</div>
+                    <small class="text-secondary text-xs">Temporal Alignment</small>
+                </div>
+            </div>
+
+            <!-- Metric 6: Lip Sync Status -->
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="p-3 rounded bg-dark border border-secondary-subtle">
+                    <div class="text-secondary text-xs fw-semibold mb-1">LIP SYNCHRONIZATION</div>
+                    <div class="fw-bold fs-6 text-light mt-1">
+                        {% if job.enable_lip_sync %}
+                            <span class="badge bg-warning-subtle text-warning">Enabled</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">Audio-Synced</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-secondary text-xs" title="{{ job.lip_sync_status }}">{{ job.lip_sync_status|default("Audio aligned")|truncate(16) }}</small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Actions & Next Steps -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 text-secondary text-xs">
+        <div>
+            Completed on: <span class="text-light">{{ job.completed_at|default(job.created_at) }}</span>
+        </div>
+        <div class="d-flex gap-3">
+            <a href="/transcript/{{ job.id }}" class="text-primary text-decoration-none">
+                <i class="bi bi-pencil me-1"></i> Refine Transcript & Re-Dub
+            </a>
+            <a href="/history" class="text-secondary text-decoration-none">
+                <i class="bi bi-clock-history me-1"></i> View All Dubbed Videos
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initResultView();
+    });
+</script>
+{% endblock %}

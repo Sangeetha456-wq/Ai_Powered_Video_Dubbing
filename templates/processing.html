@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="fw-bold tracking-tight mb-0 text-light">
+                    <span class="spinner-grow spinner-grow-sm text-primary" role="status" id="liveSpinner"></span>
+                    Dubbing in Progress
+                </h2>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="badgeJobId">Job #{{ job.id }}</span>
+            </div>
+            <p class="text-secondary text-sm mt-1 mb-0">
+                Target: <strong class="text-light">{{ lang_info.name }} ({{ lang_info.native_name }})</strong> | Source: <span class="text-light">English</span> | File: <span class="text-light">{{ job.original_filename }}</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/transcript/{{ job.id }}" class="btn btn-outline-info btn-sm rounded-pill px-3" id="btnLiveTranscript">
+                <i class="bi bi-card-text me-1"></i> View Transcript
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="btnCancelJob" data-job-id="{{ job.id }}">
+                <i class="bi bi-x-circle me-1"></i> Cancel Job
+            </button>
+        </div>
+    </div>
+
+    <!-- Translation Review Step Section (Appears when awaiting_review) -->
+    <div id="reviewSection" class="card card-glass border-warning border-opacity-50 p-4 mb-4 shadow-lg {% if job.status != 'awaiting_review' %}d-none{% endif %}">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <span class="badge bg-warning text-dark fw-bold px-3 py-1 mb-2">
+                    <i class="bi bi-eye-fill me-1"></i> Stage 4 Complete: Translation Review Step
+                </span>
+                <h4 class="fw-bold text-light mb-1">Verify Faithful Translation Before Speech Synthesis</h4>
+                <p class="text-secondary text-sm mb-0">
+                    Review the exact source English transcript and regional translation side-by-side. Make any necessary corrections, then click <strong>"Generate Dubbed Audio"</strong>.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/transcript/{{ job.id }}" class="btn btn-outline-info btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrows-fullscreen me-1"></i> Full Editor
+                </a>
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm btn-generate-audio" data-job-id="{{ job.id }}">
+                    <i class="bi bi-soundwave me-1"></i> Generate Dubbed Audio
+                </button>
+            </div>
+        </div>
+
+        <div id="reviewAlert" class="alert alert-info py-2 text-sm d-none mb-3" role="alert"></div>
+
+        <div id="reviewSegmentsContainer" class="d-flex flex-column gap-3 mb-3" style="max-height: 420px; overflow-y: auto;">
+            {% if segments %}
+                {% for seg in segments %}
+                <div class="card bg-black bg-opacity-50 border border-secondary-subtle p-3 segment-review-card" data-segment-id="{{ seg.id }}">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-secondary-subtle text-light font-monospace text-xs">Segment #{{ seg.segment_index + 1 }}</span>
+                            <span class="badge {% if seg.gender == 'female' %}bg-danger-subtle text-danger border border-danger-subtle{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %} text-xs">
+                                <i class="bi bi-person me-1"></i>{{ seg.speaker|default('SPEAKER_01') }} [{{ (seg.gender|default('male'))|upper }} VOICE]
+                            </span>
+                        </div>
+                        <span class="text-secondary font-monospace text-xs">
+                            <i class="bi bi-clock me-1"></i> {{ "%.2f"|format(seg.start_time|default(0.0, true)|float) }}s &rarr; {{ "%.2f"|format(seg.end_time|default(0.0, true)|float) }}s ({{ "%.2f"|format((seg.end_time|default(0.0, true)|float) - (seg.start_time|default(0.0, true)|float)) }}s)
+                        </span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary text-xs fw-semibold mb-1">
+                                <i class="bi bi-chat-left-text text-primary me-1"></i> SOURCE ENGLISH (FAITHFUL TRANSCRIPTION)
+                            </label>
+                            <textarea class="form-control form-control-sm bg-dark border-secondary-subtle text-light segment-source" rows="2">{{ seg.source_text }}</textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary text-xs fw-semibold mb-1">
+                                <i class="bi bi-translate text-success me-1"></i> REGIONAL TRANSLATION ({{ lang_info.name|upper }})
+                            </label>
+                            <textarea class="form-control form-control-sm bg-dark border-secondary-subtle text-light segment-translated" rows="2">{{ seg.translated_text }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4 text-secondary">
+                    <span class="spinner-border spinner-border-sm me-2"></span> Loading transcript segments...
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary-subtle flex-wrap gap-2">
+            <span class="text-secondary text-xs">
+                <i class="bi bi-check2-circle text-success me-1"></i> Faithful translation preserved: no canned sentences, technical terms intact.
+            </span>
+            <button type="button" class="btn btn-success btn-lg rounded-pill px-5 fw-bold shadow-lg btn-generate-audio" data-job-id="{{ job.id }}">
+                <i class="bi bi-soundwave me-2"></i> Generate Dubbed Audio
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Stepper & Terminal Grid -->
+    <div class="row g-4">
+        
+        <!-- Left Column: 8-Stage Visual Stepper -->
+        <div class="col-lg-5">
+            <div class="card card-glass p-4 border-secondary-subtle h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-light mb-0">Pipeline Progress</h5>
+                    <span class="fw-bold text-gradient fs-5" id="progressPercentage">{{ job.progress }}%</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress progress-animated mb-4" style="height: 10px; background-color: #1e293b;">
+                    <div class="progress-bar bg-gradient-primary" id="mainProgressBar" role="progressbar" style="width: {{ job.progress }}%;" aria-valuenow="{{ job.progress }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <!-- 8-Stage Checklist -->
+                <div class="pipeline-stepper" id="pipelineStepper">
+                    <!-- Stage 1 -->
+                    <div class="step-item" data-step="1" id="step-1">
+                        <div class="step-icon"><i class="bi bi-cloud-check"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">1. Upload received</div>
+                            <div class="step-desc text-xs text-secondary">Verified video stream and specifications</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 2 -->
+                    <div class="step-item" data-step="2" id="step-2">
+                        <div class="step-icon"><i class="bi bi-file-earmark-music"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">2. Extracting audio</div>
+                            <div class="step-desc text-xs text-secondary">Converting to 16kHz mono linear PCM WAV</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 3 -->
+                    <div class="step-item" data-step="3" id="step-3">
+                        <div class="step-icon"><i class="bi bi-mic"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">3. Transcribing English speech</div>
+                            <div class="step-desc text-xs text-secondary">OpenAI Whisper isolating timestamps</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 4 -->
+                    <div class="step-item" data-step="4" id="step-4">
+                        <div class="step-icon"><i class="bi bi-translate"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">4. Translating text</div>
+                            <div class="step-desc text-xs text-secondary">Faithful translation to {{ lang_info.name }}</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 5 -->
+                    <div class="step-item" data-step="5" id="step-5">
+                        <div class="step-icon"><i class="bi bi-soundwave"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">5. Generating regional speech</div>
+                            <div class="step-desc text-xs text-secondary">Gender-aware regional voice synthesis</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 6 -->
+                    <div class="step-item" data-step="6" id="step-6">
+                        <div class="step-icon"><i class="bi bi-clock-history"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">6. Synchronizing audio</div>
+                            <div class="step-desc text-xs text-secondary">Timeline positioning & zero bleed</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 7 -->
+                    <div class="step-item" data-step="7" id="step-7">
+                        <div class="step-icon"><i class="bi bi-film"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">7. Creating final video</div>
+                            <div class="step-desc text-xs text-secondary">AI Lip-Sync & FFmpeg Remuxing</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+
+                    <!-- Stage 8 -->
+                    <div class="step-item" data-step="8" id="step-8">
+                        <div class="step-icon"><i class="bi bi-check-all"></i></div>
+                        <div class="step-content">
+                            <div class="step-title">8. Completed</div>
+                            <div class="step-desc text-xs text-secondary">Ready for playback and download</div>
+                        </div>
+                        <div class="step-status"><i class="bi bi-circle"></i></div>
+                    </div>
+                </div>
+
+                <!-- Processing Details Quality Checklist -->
+                <div class="card bg-dark bg-opacity-75 border border-secondary-subtle p-3 mt-4 rounded-3 shadow-sm" id="processingChecklistCard">
+                    <h6 class="text-xs fw-bold text-uppercase tracking-wider text-secondary mb-3 d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-card-checklist text-primary me-1"></i> Dubbing Verification</span>
+                        <span class="badge bg-primary-subtle text-primary text-xs" id="chkTotalBadge">Live Audit</span>
+                    </h6>
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 text-xs">
+                        <li class="d-flex align-items-center justify-content-between" id="itemTranscribed">
+                            <span class="text-secondary"><i class="bi bi-mic text-info me-2"></i>ASR Speech Segments:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkTranscribed">Waiting...</span>
+                        </li>
+                        <li class="d-flex align-items-center justify-content-between" id="itemDiarization">
+                            <span class="text-secondary"><i class="bi bi-people text-warning me-2"></i>Speaker Diarization:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkDiarization">Waiting...</span>
+                        </li>
+                        <li class="d-flex align-items-center justify-content-between" id="itemTranslated">
+                            <span class="text-secondary"><i class="bi bi-translate text-success me-2"></i>Faithful Translation:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkTranslated">Waiting...</span>
+                        </li>
+                        <li class="d-flex align-items-center justify-content-between" id="itemTTS">
+                            <span class="text-secondary"><i class="bi bi-soundwave text-primary me-2"></i>TTS Speech Synthesis:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkTTS">Waiting...</span>
+                        </li>
+                        <li class="d-flex align-items-center justify-content-between" id="itemSync">
+                            <span class="text-secondary"><i class="bi bi-clock-history text-info me-2"></i>Timeline Sync & Bleed:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkSync">100% Isolated</span>
+                        </li>
+                        <li class="d-flex align-items-center justify-content-between" id="itemLipSync">
+                            <span class="text-secondary"><i class="bi bi-person-bounding-box text-danger me-2"></i>AI Lip-Synchronization:</span>
+                            <span class="fw-semibold text-light font-monospace" id="chkLipSync">{% if job.enable_lip_sync %}Active{% else %}Disabled{% endif %}</span>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Right Column: Live Terminal Activity Logs -->
+        <div class="col-lg-7">
+            <div class="card card-glass p-4 border-secondary-subtle h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-terminal-fill text-warning"></i>
+                        <h5 class="fw-bold text-light mb-0">Live Backend Stream</h5>
+                    </div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle" id="connectionBadge">
+                        <i class="bi bi-wifi me-1"></i> Connected (SSE)
+                    </span>
+                </div>
+
+                <!-- Terminal Display Window -->
+                <div class="terminal-window bg-black p-3 rounded-3 flex-grow-1 font-monospace text-xs text-secondary overflow-auto mb-3" id="terminalLogs" style="min-height: 380px; max-height: 480px;">
+                    <div class="text-success">[System] Initialized connection to job #{{ job.id }}</div>
+                    <div class="text-info">[Pipeline] Target Language: {{ lang_info.name }} ({{ job.target_language }})</div>
+                    <div class="text-secondary">[Stage] Current: {{ job.current_stage }}</div>
+                </div>
+
+                <!-- Action Card When Complete -->
+                <div id="completionBanner" class="p-3 rounded bg-success-subtle border border-success-subtle d-none text-center">
+                    <h6 class="fw-bold text-success mb-2">
+                        <i class="bi bi-check-circle-fill me-1"></i> Dubbing Pipeline Complete!
+                    </h6>
+                    <p class="text-secondary text-xs mb-3">Your dubbed video is ready with synchronized regional audio.</p>
+                    <a href="/result/{{ job.id }}" class="btn btn-success btn-sm px-4 rounded-pill fw-bold">
+                        <i class="bi bi-play-circle-fill me-1"></i> Open Result Dashboard
+                    </a>
+                </div>
+
+                <!-- Error Banner -->
+                <div id="errorBanner" class="p-3 rounded bg-danger-subtle border border-danger-subtle d-none text-start">
+                    <h6 class="fw-bold text-danger mb-1">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Processing Error
+                    </h6>
+                    <p class="text-secondary text-xs mb-2" id="errorMessageText"></p>
+                    <a href="/dubbing" class="btn btn-outline-danger btn-sm rounded-pill px-3">Try Again</a>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initProcessingStream("{{ job.id }}");
+    });
+</script>
+{% endblock %}

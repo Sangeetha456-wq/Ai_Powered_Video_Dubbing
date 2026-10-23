@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Hero Section -->
+    <section class="hero-section text-center py-5 position-relative overflow-hidden">
+        <div class="glow-orb glow-1"></div>
+        <div class="glow-orb glow-2"></div>
+        
+        <div class="badge bg-indigo-subtle text-indigo-light border border-indigo-subtle px-3 py-2 rounded-pill mb-3">
+            <i class="bi bi-stars me-1 text-warning"></i> Next-Gen Multilingual Video AI
+        </div>
+        
+        <h1 class="display-4 fw-extrabold tracking-tight mb-3 text-light">
+            Break Language Barriers with <span class="text-gradient">AI</span>
+        </h1>
+        
+        <p class="lead text-secondary mx-auto mb-4" style="max-width: 720px;">
+            Automatically dub English videos into Indian regional languages using state-of-the-art AI-powered speech recognition, neural machine translation, and timeline-synchronized speech synthesis.
+        </p>
+        
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+            <a href="/dubbing" class="btn btn-gradient btn-lg px-4 py-3 rounded-pill fw-bold shadow-lg">
+                <i class="bi bi-play-circle-fill me-2"></i> Start Dubbing
+            </a>
+            <a href="#how-it-works" class="btn btn-outline-secondary btn-lg px-4 py-3 rounded-pill fw-semibold">
+                <i class="bi bi-info-circle me-2"></i> How It Works
+            </a>
+        </div>
+        
+        <div class="mt-5 pt-3 d-flex justify-content-center align-items-center gap-4 text-secondary text-sm flex-wrap">
+            <div><i class="bi bi-check-circle-fill text-success me-1"></i> 6 Indian Languages</div>
+            <div><i class="bi bi-check-circle-fill text-success me-1"></i> Exact Timestamp Sync</div>
+            <div><i class="bi bi-check-circle-fill text-success me-1"></i> Transcript Editor</div>
+            <div><i class="bi bi-check-circle-fill text-success me-1"></i> Fast FFmpeg Merging</div>
+        </div>
+    </section>
+
+    <!-- Supported Languages Showcase -->
+    <section class="py-5">
+        <div class="text-center mb-4">
+            <span class="text-uppercase tracking-wider text-primary text-xs fw-bold">Multi-Lingual Coverage</span>
+            <h2 class="fw-bold mt-1 text-light">Supported Indian Languages</h2>
+            <p class="text-secondary text-sm">Dub effortlessly from English into any of these major regional languages</p>
+        </div>
+        
+        <div class="row g-3">
+            {% for code, lang in languages.items() %}
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass h-100 text-center p-3 hover-scale border-secondary-subtle d-flex flex-column justify-content-center">
+                    <div class="fw-bold text-light fs-5 mb-1">{{ lang.name }}</div>
+                    <div class="native-script text-gradient fw-bold fs-3">{{ lang.native_name }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- How It Works (6 Steps) -->
+    <section id="how-it-works" class="py-5">
+        <div class="text-center mb-5">
+            <span class="text-uppercase tracking-wider text-primary text-xs fw-bold">Automated Pipeline</span>
+            <h2 class="fw-bold mt-1 text-light">How BhashaDub AI Works</h2>
+            <p class="text-secondary text-sm">A synchronized end-to-end multi-modal deep learning pipeline</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Step 1 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">01</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-cloud-arrow-up text-primary fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">1. Upload Video</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        Upload standard video formats (MP4, MKV, AVI, WEBM, MOV). The system automatically checks stream validity and extracts metadata.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">02</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-file-earmark-music text-info fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">2. Extract Audio</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        FFmpeg strips the audio stream, normalizes loudness, and converts it into high-fidelity 16kHz mono linear PCM WAV for ASR processing.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">03</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-mic text-warning fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">3. Speech to Text (ASR)</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        OpenAI Whisper transcribes the English speech and isolates sentence-level boundary timestamps (start/end offsets) in structured JSON.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">04</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-translate text-success fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">4. Translate Language (NMT)</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        AI4Bharat IndicTrans2 architecture translates the English transcript into the selected Indian regional language while preserving timestamps.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">05</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-soundwave text-danger fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">5. Regional Speech (TTS)</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        Indic-TTS / Neural voices synthesize natural, native accents in regional languages, adjusting speaking rate to match segment durations.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-glass h-100 p-4 border-secondary-subtle position-relative">
+                    <div class="step-badge">06</div>
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-film text-purple fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold text-light">6. Synchronize & Export</h5>
+                    <p class="text-secondary text-sm mb-0">
+                        Timeline synchronization pads pauses, prevents overlapping, and remuxes the original video frames with dubbed audio for instant playback.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Technology Stack -->
+    <section class="py-5 border-top border-secondary-subtle">
+        <div class="text-center mb-5">
+            <span class="text-uppercase tracking-wider text-primary text-xs fw-bold">Deep Learning Core</span>
+            <h2 class="fw-bold mt-1 text-light">AI Technology & Infrastructure</h2>
+        </div>
+        
+        <div class="row g-3 justify-content-center text-center">
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-cpu text-info"></i></div>
+                    <div class="fw-bold text-light">Whisper</div>
+                    <small class="text-secondary text-xs">ASR Engine</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-globe text-primary"></i></div>
+                    <div class="fw-bold text-light">IndicTrans2</div>
+                    <small class="text-secondary text-xs">AI4Bharat NMT</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-megaphone text-success"></i></div>
+                    <div class="fw-bold text-light">Indic-TTS</div>
+                    <small class="text-secondary text-xs">Neural Synthesis</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-terminal text-warning"></i></div>
+                    <div class="fw-bold text-light">FFmpeg</div>
+                    <small class="text-secondary text-xs">AV Processing</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-code-slash text-danger"></i></div>
+                    <div class="fw-bold text-light">Python 3</div>
+                    <small class="text-secondary text-xs">Core Pipeline</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <div class="card card-glass p-3 border-secondary-subtle">
+                    <div class="fs-4 mb-2"><i class="bi bi-server text-light"></i></div>
+                    <div class="fw-bold text-light">Flask</div>
+                    <small class="text-secondary text-xs">Web Application</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Banner -->
+    <section class="py-5 text-center">
+        <div class="card card-glass p-5 border-primary-subtle glow-card position-relative overflow-hidden">
+            <h3 class="fw-bold mb-2 text-light">Ready to Dub Your First Video?</h3>
+            <p class="text-secondary mb-4 mx-auto" style="max-width: 600px;">
+                Upload your English educational lecture, technical tutorial, or informational clip and generate a dubbed video in Kannada, Hindi, Tamil, Telugu, Marathi, or Bengali.
+            </p>
+            <div>
+                <a href="/dubbing" class="btn btn-gradient btn-lg px-5 py-3 rounded-pill fw-bold">
+                    <i class="bi bi-upload me-2"></i> Launch Dubbing Studio
+                </a>
+            </div>
+        </div>
+    </section>
+
+</div>
+{% endblock %}

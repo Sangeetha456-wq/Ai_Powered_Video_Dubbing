@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold tracking-tight mb-1 text-light">
+                <i class="bi bi-camera-video me-2 text-primary"></i>Dubbing Studio
+            </h2>
+            <p class="text-secondary text-sm mb-0">Upload an English video and select your desired Indian regional language</p>
+        </div>
+        <div>
+            <a href="/history" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-clock-history me-1"></i> View Past Jobs
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Studio Form -->
+    <form id="dubbingForm" enctype="multipart/form-data">
+        <div class="row g-4">
+            
+            <!-- Left Column: Video Upload & Preview -->
+            <div class="col-lg-7">
+                <div class="card card-glass p-4 border-secondary-subtle h-100">
+                    <h5 class="fw-bold text-light mb-3">
+                        <i class="bi bi-file-earmark-arrow-up text-primary me-2"></i>1. Upload Source Video
+                    </h5>
+
+                    <!-- Drag and Drop Zone -->
+                    <div id="dropZone" class="upload-dropzone p-4 text-center rounded-3 mb-3">
+                        <input type="file" id="videoFileInput" name="video" accept=".mp4,.mkv,.avi,.mov,.webm" class="d-none">
+                        
+                        <div id="dropZonePrompt">
+                            <div class="upload-icon mb-3">
+                                <i class="bi bi-cloud-arrow-up-fill text-primary display-4"></i>
+                            </div>
+                            <h6 class="fw-bold text-light mb-1">Drag & Drop your English video here</h6>
+                            <p class="text-secondary text-xs mb-3">Supported formats: MP4, AVI, MKV, MOV, WEBM (Max 250MB)</p>
+                            <button type="button" class="btn btn-primary btn-sm px-4 rounded-pill" onclick="document.getElementById('videoFileInput').click()">
+                                <i class="bi bi-folder2-open me-1"></i> Browse Computer
+                            </button>
+                        </div>
+
+                        <!-- Video Preview Container (hidden until video chosen) -->
+                        <div id="videoPreviewContainer" class="d-none text-start">
+                            <video id="videoPreview" class="w-100 rounded-2 shadow-sm mb-3" controls style="max-height: 280px; background: #000;"></video>
+                            <div class="d-flex justify-content-between align-items-center bg-dark p-2 rounded border border-secondary-subtle">
+                                <div>
+                                    <div class="fw-semibold text-light text-sm" id="previewFileName">video.mp4</div>
+                                    <div class="text-secondary text-xs" id="previewFileMeta">Size: 0 MB | Duration: --</div>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger btn-sm" id="btnRemoveVideo">
+                                    <i class="bi bi-trash3"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Client-side validation alert -->
+                    <div id="uploadAlert" class="alert alert-danger d-none py-2 text-sm" role="alert"></div>
+
+                    <div class="text-secondary text-xs mt-auto">
+                        <i class="bi bi-shield-check text-success me-1"></i> 
+                        Your video stays on your local machine and is processed via private modular AI components.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Language & Dubbing Settings -->
+            <div class="col-lg-5">
+                <div class="card card-glass p-4 border-secondary-subtle h-100 d-flex flex-column">
+                    <h5 class="fw-bold text-light mb-3">
+                        <i class="bi bi-translate text-primary me-2"></i>2. Language Configuration
+                    </h5>
+
+                    <!-- Source Language Display -->
+                    <div class="mb-3">
+                        <label class="form-label text-secondary text-xs fw-semibold">SOURCE LANGUAGE</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-dark border-secondary-subtle text-secondary">
+                                <i class="bi bi-mic-fill text-primary"></i>
+                            </span>
+                            <input type="text" class="form-control bg-dark border-secondary-subtle text-light fw-semibold" value="English (Original Audio)" readonly>
+                            <span class="input-group-text bg-dark border-secondary-subtle text-xs text-success">
+                                <i class="bi bi-check-circle-fill me-1"></i> Auto-Detected
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Target Language Selection -->
+                    <div class="mb-4">
+                        <label class="form-label text-secondary text-xs fw-semibold">TARGET INDIAN REGIONAL LANGUAGE</label>
+                        <div class="row g-2" id="languageSelectorGrid">
+                            {% for code, lang in languages.items() %}
+                            <div class="col-6">
+                                <div class="lang-option-card p-3 rounded border border-secondary-subtle text-center cursor-pointer {% if loop.first %}active{% endif %}" data-lang="{{ code }}">
+                                    <div class="fw-bold text-light fs-6 mb-1">{{ lang.name }}</div>
+                                    <div class="native-text fw-bold fs-5 text-gradient">{{ lang.native_name }}</div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="target_language" id="selectedLanguageInput" value="hi">
+                    </div>
+
+                    <!-- Optional AI Features -->
+                    <div class="mb-4 p-3 rounded border border-secondary-subtle bg-dark-subtle">
+                        <h6 class="fw-bold text-light text-sm mb-2">
+                            <i class="bi bi-sliders text-warning me-1"></i> Optional AI Enhancements
+                        </h6>
+                        <!-- Translation Review Option (Enabled by default) -->
+                        <div class="form-check form-switch mb-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="pauseReviewSwitch" name="pause_for_review" value="1" checked>
+                            <label class="form-check-label text-light text-sm fw-semibold" for="pauseReviewSwitch">
+                                Translation Review Step (Recommended)
+                            </label>
+                        </div>
+                        <div class="text-secondary text-xs ps-4 mb-3">
+                            Inspect and verify source English and translated regional text before generating speech.
+                        </div>
+
+                        <!-- Optional Lip Sync -->
+                        <div class="form-check form-switch mb-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="lipSyncSwitch" name="enable_lip_sync" value="1">
+                            <label class="form-check-label text-light text-sm fw-semibold" for="lipSyncSwitch">
+                                Enable AI Lip Synchronization
+                            </label>
+                        </div>
+                        <div class="text-secondary text-xs ps-4">
+                            Adjusts facial mouth movements to regional speech using Wav2Lip when GPU is available. Falls back to synchronized audio if checkpoint is not found.
+                        </div>
+                    </div>
+
+                    <!-- Start Dubbing Button -->
+                    <div class="mt-auto pt-3">
+                        <button type="button" id="btnStartDubbing" class="btn btn-gradient btn-lg w-100 py-3 rounded-pill fw-bold shadow-lg" disabled>
+                            <i class="bi bi-play-circle-fill me-2"></i> Start Dubbing
+                        </button>
+                        <div class="text-center mt-2">
+                            <small class="text-secondary text-xs">
+                                <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Full automatic pipeline with real-time stage tracking
+                            </small>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initDubbingStudio();
+    });
+</script>
+{% endblock %}

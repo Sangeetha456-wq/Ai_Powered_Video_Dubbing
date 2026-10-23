@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/result/{{ job.id }}" class="btn btn-outline-secondary btn-sm rounded-circle p-2">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+                <h2 class="fw-bold tracking-tight mb-0 text-light">Interactive Transcript Editor</h2>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Job #{{ job.id }}</span>
+            </div>
+            <p class="text-secondary text-sm mt-1 mb-0">
+                Inspect and manually correct transcription or translation segments. Click <strong>"Generate Dubbed Audio"</strong> to synthesize regional speech and finalize the video.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="btnSaveTranscripts">
+                <i class="bi bi-save me-1"></i> Save Changes
+            </button>
+            <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm btn-generate-audio-action" id="btnGenerateDubbedAudio" data-job-id="{{ job.id }}">
+                <i class="bi bi-soundwave me-1"></i> Generate Dubbed Audio
+            </button>
+        </div>
+    </div>
+
+    <!-- Job Info Banner -->
+    <div class="card card-glass p-3 border-secondary-subtle mb-4">
+        <div class="row align-items-center g-3 text-sm">
+            <div class="col-md-3">
+                <span class="text-secondary text-xs">SOURCE AUDIO</span>
+                <div class="fw-semibold text-light"><i class="bi bi-mic text-primary me-1"></i> English (Whisper ASR)</div>
+            </div>
+            <div class="col-md-3">
+                <span class="text-secondary text-xs">TARGET LANGUAGE</span>
+                <div class="fw-semibold text-gradient"><i class="bi bi-translate me-1"></i> {{ lang_info.name }} ({{ lang_info.native_name }})</div>
+            </div>
+            <div class="col-md-3">
+                <span class="text-secondary text-xs">SEGMENTS COUNT</span>
+                <div class="fw-semibold text-light"><i class="bi bi-grid text-info me-1"></i> {{ segments|length }} Segments</div>
+            </div>
+            <div class="col-md-3 text-md-end">
+                <span class="text-secondary text-xs">STATUS</span>
+                <div>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">{{ job.status|capitalize }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Box -->
+    <div id="editorAlert" class="alert alert-success d-none py-2 text-sm mb-4" role="alert"></div>
+
+    <!-- Segments Table / Cards -->
+    <div class="transcript-segments-list d-flex flex-column gap-3">
+        {% if segments %}
+            {% for seg in segments %}
+            <div class="card card-glass p-3 border-secondary-subtle segment-card" data-segment-id="{{ seg.id }}">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-dark border border-secondary-subtle text-secondary font-monospace">#{{ seg.segment_index + 1 }}</span>
+                        <span class="badge {% if seg.gender == 'female' %}bg-danger-subtle text-danger border border-danger-subtle{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %} text-xs">
+                            <i class="bi bi-person me-1"></i>{{ seg.speaker|default('SPEAKER_01') }}
+                        </span>
+                        <span class="badge bg-indigo-subtle text-indigo-light font-monospace text-xs">
+                            <i class="bi bi-clock me-1"></i> {{ "%.2f"|format(seg.start_time|default(0.0, true)|float) }}s &rarr; {{ "%.2f"|format(seg.end_time|default(0.0, true)|float) }}s 
+                            ({{ "%.2f"|format((seg.end_time|default(0.0, true)|float) - (seg.start_time|default(0.0, true)|float)) }}s)
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-secondary text-xs me-1"><i class="bi bi-soundwave text-warning me-1"></i>Voice:</label>
+                        <select class="form-select form-select-sm bg-dark border-secondary-subtle text-light segment-gender" style="width: auto; font-size: 0.75rem; padding: 2px 24px 2px 8px;">
+                            <option value="male" {% if seg.gender != 'female' %}selected{% endif %}>Male Voice</option>
+                            <option value="female" {% if seg.gender == 'female' %}selected{% endif %}>Female Voice</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <!-- English Transcript Column -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary text-xs fw-semibold mb-1">
+                            <i class="bi bi-chat-left-text text-primary me-1"></i> ENGLISH (ORIGINAL TRANSCRIPT)
+                        </label>
+                        <textarea class="form-control form-control-sm bg-dark border-secondary-subtle text-light segment-source" rows="3">{{ seg.source_text }}</textarea>
+                    </div>
+
+                    <!-- Regional Language Translation Column -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary text-xs fw-semibold mb-1">
+                            <i class="bi bi-translate text-success me-1"></i> {{ lang_info.name|upper }} (TRANSLATION FOR TTS)
+                        </label>
+                        <textarea class="form-control form-control-sm bg-dark border-secondary-subtle text-light segment-translated" rows="3">{{ seg.translated_text }}</textarea>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Bottom Actions -->
+            <div class="d-flex justify-content-between align-items-center p-3 rounded card-glass border border-secondary-subtle flex-wrap gap-2 mt-2">
+                <span class="text-secondary text-xs">
+                    <i class="bi bi-shield-check text-success me-1"></i> Changes will be directly synthesized into synchronized regional voice segments.
+                </span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="btnSaveTranscriptsBottom">
+                        <i class="bi bi-save me-1"></i> Save Changes
+                    </button>
+                    <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm btn-generate-audio-action" id="btnGenerateDubbedAudioBottom" data-job-id="{{ job.id }}">
+                        <i class="bi bi-soundwave me-1"></i> Generate Dubbed Audio
+                    </button>
+                </div>
+            </div>
+        {% else %}
+            <div class="card card-glass p-5 text-center border-secondary-subtle">
+                <i class="bi bi-chat-square-dots display-4 text-secondary mb-3"></i>
+                <h5 class="fw-bold text-light">No transcript segments found</h5>
+                <p class="text-secondary text-sm">Transcription might still be running or this video had no detected speech segments.</p>
+                <div>
+                    <a href="/processing/{{ job.id }}" class="btn btn-outline-primary btn-sm rounded-pill px-4">Back to Processing</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        initTranscriptEditor("{{ job.id }}");
+    });
+</script>
+{% endblock %}
